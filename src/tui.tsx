@@ -1,16 +1,16 @@
 /** @jsxImportSource @opentui/solid */
+import { appendFileSync } from "node:fs"
+
 import { Plugin } from "@opencode/plugin/tui"
 
 import { CartesiaVoice, parseState, type VoiceWireState } from "./rpc.js"
 
 function trace(message: string): void {
-  void import("node:fs")
-    .then((fs) => {
-      fs.appendFileSync("/tmp/cartesia-tui.log", `${new Date().toISOString()} ${message}\n`)
-    })
-    .catch(() => {
-      // Trace logging is best effort.
-    })
+  try {
+    appendFileSync("/tmp/cartesia-tui.log", `${new Date().toISOString()} ${message}\n`)
+  } catch {
+    // Trace logging is best effort.
+  }
 }
 
 type UiState = {
@@ -217,55 +217,45 @@ export default Plugin.define({
       ],
     }))
 
-    const pill = (id: string, text: string, onPress: () => void, active = false) => {
-      const hovered = state.hover === id
-      return (
-        <box
-          backgroundColor={hovered ? colors.hovered : active ? colors.accent : colors.raised}
-          paddingLeft={1}
-          paddingRight={1}
-          onMouseOver={() => setHover(id)}
-          onMouseOut={() => setHover("")}
-          onMouseDown={onPress}
-        >
-          <text fg={active && !hovered ? colors.onAccent : colors.base}>{text}</text>
-        </box>
-      )
-    }
+    const seg = (id: string, text: string, onPress: () => void, color = colors.base) => (
+      <text
+        fg={state.hover === id ? colors.accent : color}
+        onMouseOver={() => setHover(id)}
+        onMouseOut={() => setHover("")}
+        onMouseDown={onPress}
+      >
+        {text}
+      </text>
+    )
 
     const bar = () => (
-      <box flexDirection="row" gap={1} alignItems="center">
-        <text fg={state.status === "paused" ? colors.warn : colors.muted}>voice</text>
-        <text fg={colors.base}>{state.rate.toFixed(1)}x</text>
-        {pill("slower", "−", () => void slower())}
-        {pill("faster", "+", () => void faster())}
-        {pill("pause", state.status === "paused" ? "resume" : "pause", () => void pauseResume(), state.status === "paused")}
-        {pill("replay", "replay", () => void replayLast())}
-        {pill("stop", "stop", () => void stopAll())}
-        <box
-          backgroundColor={state.hover === "toggle" ? colors.hovered : colors.raised}
-          paddingLeft={1}
-          paddingRight={1}
+      <>
+        <text fg={state.status === "paused" ? colors.warn : colors.muted}>voice </text>
+        <text fg={colors.base}>{state.rate.toFixed(1)}x  </text>
+        {seg("slower", "−  ", () => void slower())}
+        {seg("faster", "+  ", () => void faster())}
+        {seg(
+          "pause",
+          `${state.status === "paused" ? "resume" : "pause"}  `,
+          () => void pauseResume(),
+          state.status === "paused" ? colors.warn : colors.base,
+        )}
+        {seg("replay", "replay  ", () => void replayLast())}
+        {seg("stop", "stop  ", () => void stopAll())}
+        <text
+          fg={state.enabled ? colors.ok : colors.muted}
           onMouseOver={() => setHover("toggle")}
           onMouseOut={() => setHover("")}
           onMouseDown={() => void toggle()}
         >
-          <text fg={state.enabled ? colors.ok : colors.muted}>{state.enabled ? "●" : "○"}</text>
-          <text fg={colors.base}>{state.enabled ? " on" : " off"}</text>
-        </box>
-      </box>
+          {state.enabled ? "● on" : "○ off"}
+        </text>
+      </>
     )
 
     context.ui.slot({
       append: "prompt.footer.status",
-      render: () => {
-        try {
-          return bar()
-        } catch (error) {
-          trace(`render failed: ${error instanceof Error ? error.message : String(error)}`)
-          return <text fg={colors.base}>voice</text>
-        }
-      },
+      render: () => bar(),
     })
 
     return () => off()
