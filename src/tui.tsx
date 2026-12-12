@@ -3,7 +3,14 @@ import { appendFileSync } from "node:fs"
 
 import { Plugin } from "@opencode/plugin/tui"
 
-import { CartesiaVoice, parseState, type VoiceWireState } from "./rpc.js"
+import {
+  CartesiaVoice,
+  parseResult,
+  parseSettings,
+  parseState,
+  type VoiceSettings,
+  type VoiceWireState,
+} from "./rpc.js"
 
 function trace(message: string): void {
   try {
@@ -80,8 +87,73 @@ export default Plugin.define({
     const toggle = (): Promise<void> =>
       run(() => voice.setEnabled({ enabled: !state.enabled }), state.enabled ? "Auto-speak off" : "Auto-speak on")
 
-    const menu = async (): Promise<void> => {
+    const settingsMenu = async (): Promise<void> => {
+      let info: VoiceSettings | undefined
+      try {
+        info = parseSettings(await voice.settings({}))
+      } catch {
+        context.ui.toast.show({ message: "Voice settings unavailable", variant: "error", duration: 2500 })
+        return
+      }
+      if (!info) return
+
+      const keyState = info.envKey ? "key from environment" : info.hasKey ? "key saved" : "no key"
       const choice = await context.ui.dialog.select<string>({
+        title: `Voice · auto-speak ${info.enabled ? "on" : "off"} · ${keyState}`,
+        options: [
+          { title: info.enabled ? "Disable auto-speak" : "Enable auto-speak", value: "toggle" },
+          { title: info.hasKey ? "Replace API key…" : "Set API key…", value: "key" },
+          { title: "Remove API key", value: "clear", disabled: !info.hasKey || info.envKey },
+          { title: "Test voice", value: "test" },
+        ],
+      })
+      if (choice === undefined) return
+
+      try {
+        if (choice === "toggle") {
+          const next = parseState(await voice.setEnabled({ enabled: !info.enabled }))
+          if (next) apply(next)
+          context.ui.toast.show({
+            message: info.enabled ? "Auto-speak off" : "Auto-speak on",
+            variant: "success",
+            duration: 1500,
+          })
+          return
+        }
+        if (choice === "key") {
+          const typed = await context.ui.dialog.prompt({
+            title: "Cartesia API key",
+            placeholder: "sk_car_...",
+          })
+          if (typed === undefined) return
+          const saved = parseResult(await voice.setAPIKey({ key: typed.trim() }))
+          context.ui.toast.show({
+            message: saved?.message ?? "Could not save the key",
+            variant: saved?.ok ? "success" : "error",
+            duration: 3000,
+          })
+          return
+        }
+        if (choice === "clear") {
+          const cleared = parseResult(await voice.clearAPIKey({}))
+          context.ui.toast.show({
+            message: cleared?.message ?? "Could not remove the key",
+            variant: cleared?.ok ? "success" : "error",
+            duration: 3000,
+          })
+          return
+        }
+        if (choice === "test") {
+          const next = parseState(await voice.replay({}))
+          if (next) apply(next)
+          context.ui.toast.show({ message: "Playing", variant: "success", duration: 1200 })
+        }
+      } catch {
+        context.ui.toast.show({ message: "Voice settings failed", variant: "error", duration: 2500 })
+      }
+    }
+
+    const menu = async (): Promise<void> => {      const choice = await context.ui.dialog.select<string>({
         title: `Voice (${label()})`,
         options: [
           { title: state.status === "paused" ? "Resume" : "Pause", value: "pause" },
@@ -110,6 +182,7 @@ export default Plugin.define({
       if (command === "faster") return faster()
       if (command === "slower") return slower()
       if (command === "off" || command === "on") return toggle()
+      if (command === "settings" || command === "config") return settingsMenu()
       const rate = Number(command)
       if (Number.isFinite(rate)) return run(() => voice.speed({ rate }), `Voice ${rate.toFixed(1)}x`)
       return menu()
@@ -166,6 +239,13 @@ export default Plugin.define({
           bind: "ctrl+alt+v",
           palette: true,
           run: () => toggle(),
+        },
+        {
+          id: "cartesia.settings",
+          title: "Voice settings…",
+          group: "Voice",
+          palette: true,
+          run: () => settingsMenu(),
         },
         {
           id: "cartesia.menu",

@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process"
-import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises"
+import { appendFile, chmod, mkdir, readFile, rm, writeFile } from "node:fs/promises"
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 
@@ -110,6 +110,40 @@ async function readAPIKey(): Promise<string | undefined> {
   } catch {
     return undefined
   }
+}
+
+function environmentKey(): string | undefined {
+  return process.env.CARTESIA_API_KEY?.trim() || undefined
+}
+
+async function hasStoredKey(): Promise<boolean> {
+  try {
+    return (await readFile(KEY_FILE, "utf8")).trim().length > 0
+  } catch {
+    return false
+  }
+}
+
+async function validateKey(key: string): Promise<{ ok: boolean; message: string }> {
+  try {
+    const response = await fetch("https://api.cartesia.ai/voices?limit=1", {
+      headers: {
+        "X-API-Key": key,
+        "Cartesia-Version": CARTESIA_VERSION,
+      },
+    })
+    if (response.ok) return { ok: true, message: "Cartesia accepted the key" }
+    if (response.status === 401) return { ok: false, message: "Cartesia rejected the key (401)" }
+    return { ok: false, message: `Cartesia returned ${response.status}` }
+  } catch {
+    return { ok: false, message: "Could not reach Cartesia" }
+  }
+}
+
+async function saveAPIKey(key: string): Promise<void> {
+  await mkdir(join(homedir(), ".config", "opencode", "secrets"), { recursive: true, mode: 0o700 })
+  await writeFile(KEY_FILE, key, { mode: 0o600 })
+  await chmod(KEY_FILE, 0o600)
 }
 
 function toSpeech(markdown: string, maxChars: number): string {
@@ -335,6 +369,11 @@ export default Plugin.define({
     runtime.controller = controller
     const spoken = runtime.spoken
 
+    const persisted = await ctx.storage.get("settings")
+    if (isRecord(persisted) && typeof persisted.enabled === "boolean") {
+      runtime.playback = { ...runtime.playback, enabled: persisted.enabled }
+    }
+
     const registration = await ctx.rpc.register(CartesiaVoice, {
       state: async () => wire(runtime),
       pause: async () => {
@@ -366,7 +405,47 @@ export default Plugin.define({
         const enabled = values.enabled === true
         runtime.playback = { ...runtime.playback, enabled }
         publish(runtime)
+        try {
+          await ctx.storage.set("settings", { enabled })
+        } catch {
+          await log("could not persist the enabled setting")
+        }
         return wire(runtime)
+      },
+      settings: async () => {
+        const env = environmentKey()
+        return {
+          enabled: runtime.playback.enabled,
+          rate: runtime.playback.rate,
+          hasKey: Boolean(env) || (await hasStoredKey()),
+          envKey: Boolean(env),
+          voiceID: settings.voiceID,
+          language: settings.language,
+        }
+      },
+      setAPIKey: async (input) => {
+        const values = isRecord(input) ? input : {}
+        const candidate = typeof values.key === "string" ? values.key.trim() : ""
+        if (candidate.length < 10) return { ok: false, message: "That key looks too short" }
+        const check = await validateKey(candidate)
+        if (!check.ok) return check
+        try {
+          await saveAPIKey(candidate)
+          return { ok: true, message: "API key saved" }
+        } catch {
+          return { ok: false, message: "Could not write the key file" }
+        }
+      },
+      clearAPIKey: async () => {
+        try {
+          await rm(KEY_FILE, { force: true })
+        } catch {
+          return { ok: false, message: "Could not remove the key file" }
+        }
+        if (environmentKey()) {
+          return { ok: false, message: "File removed, but CARTESIA_API_KEY is still set in the environment" }
+        }
+        return { ok: true, message: "API key removed" }
       },
     })
 

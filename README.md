@@ -68,6 +68,17 @@ unset k
 
 The file is read on every utterance, so changing it does not require a restart.
 
+## Settings in the TUI
+
+Press `Ctrl+P` and run **Voice settings…** (or `/voice settings`). The dialog shows whether auto-speak is on and whether a key is stored, and lets you:
+
+- enable or disable auto-speak (saved across restarts)
+- set or replace the Cartesia API key (validated against Cartesia before saving)
+- remove the saved key (blocked when `CARTESIA_API_KEY` comes from the environment)
+- test the current voice
+
+A key entered this way is written to `~/.config/opencode/secrets/cartesia-key` with mode `600`; it never goes into `opencode.json` or the repository.
+
 ## Options
 
 All options go in the second element of the plugin entry.
