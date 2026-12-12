@@ -8,6 +8,7 @@ type UiState = {
   rate: number
   enabled: boolean
   preview: string
+  hover: string
 }
 
 export default Plugin.define({
@@ -15,8 +16,14 @@ export default Plugin.define({
   setup(context) {
     const voice = context.client.rpc(CartesiaVoice)
     const [state, update] = context.storage.memory<UiState>("cartesia-voice", {
-      initial: { status: "idle", rate: 1, enabled: true, preview: "" },
+      initial: { status: "idle", rate: 1, enabled: true, preview: "", hover: "" },
     })
+
+    const setHover = (id: string): void => {
+      update((draft) => {
+        draft.hover = id
+      })
+    }
 
     const apply = (next: VoiceWireState): void => {
       update((draft) => {
@@ -179,9 +186,42 @@ export default Plugin.define({
       ],
     }))
 
+    const pill = (id: string, text: string, onPress: () => void, active = false) => {
+      const hovered = state.hover === id
+      return (
+        <box
+          backgroundColor={
+            hovered
+              ? context.theme.background.action
+              : active
+                ? context.theme.primary.base
+                : context.theme.background.raised
+          }
+          paddingLeft={1}
+          paddingRight={1}
+          onMouseOver={() => setHover(id)}
+          onMouseOut={() => setHover("")}
+          onMouseDown={onPress}
+        >
+          <text fg={active && !hovered ? context.theme.background.base : context.theme.text.base}>{text}</text>
+        </box>
+      )
+    }
+
     context.ui.slot({
-      append: "prompt.footer.status",
-      render: () => <text fg={context.theme.text.base}>{label()}</text>,
+      append: "session.composer.top",
+      render: () => (
+        <box flexDirection="row" gap={1} alignItems="center">
+          <text fg={state.status === "paused" ? context.theme.warning.base : context.theme.text.muted}>voice</text>
+          <text fg={context.theme.text.base}>{state.rate.toFixed(1)}x</text>
+          {pill("slower", "−", () => void slower())}
+          {pill("faster", "+", () => void faster())}
+          {pill("pause", state.status === "paused" ? "resume" : "pause", () => void pauseResume(), state.status === "paused")}
+          {pill("replay", "replay", () => void replayLast())}
+          {pill("stop", "stop", () => void stopAll())}
+          {pill("toggle", state.enabled ? "● on" : "○ off", () => void toggle())}
+        </box>
+      ),
     })
 
     return () => off()

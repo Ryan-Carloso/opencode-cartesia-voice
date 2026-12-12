@@ -8,9 +8,9 @@ Cartesia text-to-speech for [OpenCode](https://opencode.ai). Every finished assi
 
 - **Auto-speak** — speaks the final assistant reply of each turn.
 - **Clean speech** — strips fenced code, URLs, tables, and Markdown before synthesis.
-- **TUI chip** — a `VOICE 1.0x` / `VOICE PAUSED` / `VOICE OFF` indicator in the prompt footer.
+- **TUI control bar** — clickable pills above the prompt: `voice 1.0x  −  +  pause  replay  stop  ● on`.
 - **Controls** — pause/resume, replay the last reply, stop, speed from 0.5x to 2.0x, toggle auto-speak.
-- **Three ways to drive it** — keyboard shortcuts, the command palette, and `/voice` slash commands.
+- **Keyboard and commands too** — the same actions are available as shortcuts, palette commands, and `/voice`.
 - **Safe playback** — one clip at a time, one message spoken once even with several plugin instances or OpenCode reloads.
 - **Secrets stay out of config** — the API key is read from `CARTESIA_API_KEY` or a local file.
 
@@ -86,6 +86,22 @@ Runtime speed changes from the TUI are not written back to the config; playback 
 
 ## Controls
 
+### Clickable bar
+
+Above the prompt, in every session, OpenCode shows a row of clickable pills:
+
+```text
+voice 1.0x   −   +   pause   replay   stop   ● on
+```
+
+- `−` / `+` — slower / faster (0.5x to 2.0x)
+- `pause` — pauses the current clip; becomes `resume` (highlighted) while paused
+- `replay` — plays the last reply again from the cached audio
+- `stop` — stops playback
+- `● on` — auto-speak toggle; `○ off` when disabled
+
+Pills light up on hover, the rate updates live, and `voice` turns warning-colored while paused.
+
 ### Keyboard
 
 | Shortcut | Action |
@@ -123,7 +139,7 @@ The same actions are in the command palette under **Voice** and in the **Voice c
 
 The server part listens for `session.execution.succeeded`, reads the last assistant message, sanitizes it, and calls the Cartesia `POST /tts/bytes` endpoint. Playback runs as a detached `afplay` process so a long reply does not block OpenCode.
 
-The TUI part is a separate module (`./tui`) that talks to the server over the plugin RPC contract (`./rpc`). It renders the footer chip, registers the keybinds, palette commands, and slash command, and listens for state events to stay in sync.
+The TUI part is a separate module (`./tui`) that talks to the server over the plugin RPC contract (`./rpc`). It renders the clickable control bar, registers the keybinds, palette commands, and slash command, and listens for state events to stay in sync.
 
 Duplicate protection:
 
