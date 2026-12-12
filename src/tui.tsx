@@ -3,6 +3,16 @@ import { Plugin } from "@opencode/plugin/tui"
 
 import { CartesiaVoice, parseState, type VoiceWireState } from "./rpc.js"
 
+function trace(message: string): void {
+  void import("node:fs")
+    .then((fs) => {
+      fs.appendFileSync("/tmp/cartesia-tui.log", `${new Date().toISOString()} ${message}\n`)
+    })
+    .catch(() => {
+      // Trace logging is best effort.
+    })
+}
+
 type UiState = {
   status: VoiceWireState["status"]
   rate: number
@@ -14,6 +24,7 @@ type UiState = {
 export default Plugin.define({
   id: "cartesia-voice.tui",
   setup(context) {
+    trace(`setup pid=${process.pid}`)
     const voice = context.client.rpc(CartesiaVoice)
     const [state, update] = context.storage.memory<UiState>("cartesia-voice", {
       initial: { status: "idle", rate: 1, enabled: true, preview: "", hover: "" },
@@ -23,6 +34,26 @@ export default Plugin.define({
       update((draft) => {
         draft.hover = id
       })
+    }
+
+    const readColor = (path: string, fallback: string): string => {
+      let current: unknown = context.theme
+      for (const key of path.split(".")) {
+        if (typeof current !== "object" || current === null) return fallback
+        current = (current as Record<string, unknown>)[key]
+      }
+      return typeof current === "string" ? current : fallback
+    }
+
+    const colors = {
+      base: readColor("text.base", "white"),
+      muted: readColor("text.muted", "gray"),
+      raised: readColor("background.raised", "gray"),
+      hovered: readColor("background.action", "blue"),
+      accent: readColor("primary.base", "blue"),
+      onAccent: readColor("background.base", "black"),
+      warn: readColor("warning.base", "yellow"),
+      ok: readColor("success.base", "green"),
     }
 
     const apply = (next: VoiceWireState): void => {
@@ -190,50 +221,51 @@ export default Plugin.define({
       const hovered = state.hover === id
       return (
         <box
-          backgroundColor={
-            hovered
-              ? context.theme.background.action
-              : active
-                ? context.theme.primary.base
-                : context.theme.background.raised
-          }
+          backgroundColor={hovered ? colors.hovered : active ? colors.accent : colors.raised}
           paddingLeft={1}
           paddingRight={1}
           onMouseOver={() => setHover(id)}
           onMouseOut={() => setHover("")}
           onMouseDown={onPress}
         >
-          <text fg={active && !hovered ? context.theme.background.base : context.theme.text.base}>{text}</text>
+          <text fg={active && !hovered ? colors.onAccent : colors.base}>{text}</text>
         </box>
       )
     }
 
-    context.ui.slot({
-      append: "session.composer.top",
-      render: () => (
-        <box flexDirection="row" gap={1} alignItems="center">
-          <text fg={state.status === "paused" ? context.theme.warning.base : context.theme.text.muted}>voice</text>
-          <text fg={context.theme.text.base}>{state.rate.toFixed(1)}x</text>
-          {pill("slower", "−", () => void slower())}
-          {pill("faster", "+", () => void faster())}
-          {pill("pause", state.status === "paused" ? "resume" : "pause", () => void pauseResume(), state.status === "paused")}
-          {pill("replay", "replay", () => void replayLast())}
-          {pill("stop", "stop", () => void stopAll())}
-          <box
-            backgroundColor={state.hover === "toggle" ? context.theme.background.action : context.theme.background.raised}
-            paddingLeft={1}
-            paddingRight={1}
-            onMouseOver={() => setHover("toggle")}
-            onMouseOut={() => setHover("")}
-            onMouseDown={() => void toggle()}
-          >
-            <text fg={state.enabled ? context.theme.success.base : context.theme.text.muted}>
-              {state.enabled ? "●" : "○"}
-            </text>
-            <text fg={context.theme.text.base}>{state.enabled ? " on" : " off"}</text>
-          </box>
+    const bar = () => (
+      <box flexDirection="row" gap={1} alignItems="center">
+        <text fg={state.status === "paused" ? colors.warn : colors.muted}>voice</text>
+        <text fg={colors.base}>{state.rate.toFixed(1)}x</text>
+        {pill("slower", "−", () => void slower())}
+        {pill("faster", "+", () => void faster())}
+        {pill("pause", state.status === "paused" ? "resume" : "pause", () => void pauseResume(), state.status === "paused")}
+        {pill("replay", "replay", () => void replayLast())}
+        {pill("stop", "stop", () => void stopAll())}
+        <box
+          backgroundColor={state.hover === "toggle" ? colors.hovered : colors.raised}
+          paddingLeft={1}
+          paddingRight={1}
+          onMouseOver={() => setHover("toggle")}
+          onMouseOut={() => setHover("")}
+          onMouseDown={() => void toggle()}
+        >
+          <text fg={state.enabled ? colors.ok : colors.muted}>{state.enabled ? "●" : "○"}</text>
+          <text fg={colors.base}>{state.enabled ? " on" : " off"}</text>
         </box>
-      ),
+      </box>
+    )
+
+    context.ui.slot({
+      append: "prompt.footer.status",
+      render: () => {
+        try {
+          return bar()
+        } catch (error) {
+          trace(`render failed: ${error instanceof Error ? error.message : String(error)}`)
+          return <text fg={colors.base}>voice</text>
+        }
+      },
     })
 
     return () => off()

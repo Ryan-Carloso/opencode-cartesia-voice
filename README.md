@@ -8,7 +8,7 @@ Cartesia text-to-speech for [OpenCode](https://opencode.ai). Every finished assi
 
 - **Auto-speak** — speaks the final assistant reply of each turn.
 - **Clean speech** — strips fenced code, URLs, tables, and Markdown before synthesis.
-- **TUI control bar** — clickable pills above the prompt: `voice 1.0x  −  +  pause  replay  stop  ● on`.
+- **TUI control bar** — clickable pills in the prompt footer: `voice 1.0x  −  +  pause  replay  stop  ● on`.
 - **Controls** — pause/resume, replay the last reply, stop, speed from 0.5x to 2.0x, toggle auto-speak.
 - **Keyboard and commands too** — the same actions are available as shortcuts, palette commands, and `/voice`.
 - **Safe playback** — one clip at a time, one message spoken once even with several plugin instances or OpenCode reloads.
@@ -88,7 +88,7 @@ Runtime speed changes from the TUI are not written back to the config; playback 
 
 ### Clickable bar
 
-Above the prompt, in every session, OpenCode shows a row of clickable pills:
+In the prompt footer, in every session, OpenCode shows a row of clickable pills:
 
 ```text
 voice 1.0x   −   +   pause   replay   stop   ● on
