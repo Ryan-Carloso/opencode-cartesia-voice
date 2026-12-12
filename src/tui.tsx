@@ -217,49 +217,24 @@ export default Plugin.define({
       ],
     }))
 
-    const seg = (id: string, text: string, onPress: () => void, color = colors.base) => (
-      <text
-        fg={state.hover === id ? colors.accent : color}
-        onMouseOver={() => setHover(id)}
-        onMouseOut={() => setHover("")}
-        onMouseDown={onPress}
-      >
-        {text}
-      </text>
-    )
-
-    const gap = (text: string) => <text fg={colors.muted}>{text}</text>
+    const playPause = (): Promise<void> => {
+      if (state.status === "paused") return run(() => voice.resume({}), "Resumed")
+      if (state.status === "speaking") return run(() => voice.pause({}), "Paused")
+      return run(() => voice.replay({}), "Playing")
+    }
 
     const bar = () => (
       <>
-        <text fg={colors.accent}>♪ </text>
-        <text fg={state.status === "speaking" ? colors.ok : state.status === "paused" ? colors.warn : colors.muted}>
-          voice{" "}
+        <text fg={state.status === "paused" ? colors.warn : state.status === "speaking" ? colors.ok : colors.muted}>
+          ♪ voice{"  "}
         </text>
-        <text fg={colors.base}>{state.rate.toFixed(1)}x</text>
-        {gap("   ")}
-        {seg("slower", "−", () => void slower())}
-        {gap("  ")}
-        {seg("faster", "+", () => void faster())}
-        {gap("   │   ")}
-        {seg(
-          "pause",
-          state.status === "paused" ? "▸" : "▮▮",
-          () => void pauseResume(),
-          state.status === "idle" ? colors.muted : colors.base,
-        )}
-        {gap("   ")}
-        {seg("replay", "↻", () => void replayLast())}
-        {gap("   ")}
-        {seg("stop", "■", () => void stopAll(), state.status === "idle" ? colors.muted : colors.warn)}
-        {gap("   │   ")}
         <text
-          fg={state.enabled ? colors.ok : colors.muted}
-          onMouseOver={() => setHover("toggle")}
+          fg={state.hover === "play" ? colors.accent : colors.base}
+          onMouseOver={() => setHover("play")}
           onMouseOut={() => setHover("")}
-          onMouseDown={() => void toggle()}
+          onMouseDown={() => void playPause()}
         >
-          {state.enabled ? "● on" : "○ off"}
+          {state.status === "speaking" ? "▮▮" : "▶︎"}
         </text>
       </>
     )

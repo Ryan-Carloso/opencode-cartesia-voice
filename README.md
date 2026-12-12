@@ -8,7 +8,7 @@ Cartesia text-to-speech for [OpenCode](https://opencode.ai). Every finished assi
 
 - **Auto-speak** — speaks the final assistant reply of each turn.
 - **Clean speech** — strips fenced code, URLs, tables, and Markdown before synthesis.
-- **TUI control bar** — clickable icons in the prompt footer: `♪ voice 1.0x  −  +  │  ▮▮  ↻  ■  │  ● on`.
+- **TUI play button** — one toggle in the prompt footer: `♪ voice   ▶︎` while idle, `♪ voice   ▮▮` while speaking.
 - **Controls** — pause/resume, replay the last reply, stop, speed from 0.5x to 2.0x, toggle auto-speak.
 - **Keyboard and commands too** — the same actions are available as shortcuts, palette commands, and `/voice`.
 - **Safe playback** — one clip at a time, one message spoken once even with several plugin instances or OpenCode reloads.
@@ -86,21 +86,18 @@ Runtime speed changes from the TUI are not written back to the config; playback 
 
 ## Controls
 
-### Clickable bar
+### Play button
 
-In the prompt footer, in every session, OpenCode shows a row of clickable controls:
+The prompt footer shows a single control:
 
 ```text
-♪ voice 1.0x   −   +   │   ▮▮   ↻   ■   │   ● on
+♪ voice   ▶︎
 ```
 
-- `−` / `+` — slower / faster (0.5x to 2.0x)
-- `▮▮` — pauses the current clip; becomes `▸` while paused
-- `↻` — plays the last reply again from the cached audio, including after it ended
-- `■` — stops playback
-- `● on` — auto-speak toggle; `○ off` when disabled
+- `▶︎` — idle or paused: start or resume the last reply
+- `▮▮` — while speaking: pause it
 
-Icons light up on hover, the rate updates live, and `voice` turns green while speaking and warning-colored while paused.
+When a clip reaches the end it stops by itself and the button goes back to `▶︎`; clicking it plays the reply again from the beginning (cached audio, no API call). `♪ voice` is green while speaking, warning-colored while paused, and muted when idle.
 
 ### Keyboard
 
