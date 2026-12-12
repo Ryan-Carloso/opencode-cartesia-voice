@@ -228,20 +228,31 @@ export default Plugin.define({
       </text>
     )
 
+    const gap = (text: string) => <text fg={colors.muted}>{text}</text>
+
     const bar = () => (
       <>
-        <text fg={state.status === "paused" ? colors.warn : colors.muted}>voice </text>
-        <text fg={colors.base}>{state.rate.toFixed(1)}x  </text>
-        {seg("slower", "−  ", () => void slower())}
-        {seg("faster", "+  ", () => void faster())}
+        <text fg={colors.accent}>♪ </text>
+        <text fg={state.status === "speaking" ? colors.ok : state.status === "paused" ? colors.warn : colors.muted}>
+          voice{" "}
+        </text>
+        <text fg={colors.base}>{state.rate.toFixed(1)}x</text>
+        {gap("   ")}
+        {seg("slower", "−", () => void slower())}
+        {gap("  ")}
+        {seg("faster", "+", () => void faster())}
+        {gap("   │   ")}
         {seg(
           "pause",
-          `${state.status === "paused" ? "resume" : "pause"}  `,
+          state.status === "paused" ? "▸" : "▮▮",
           () => void pauseResume(),
-          state.status === "paused" ? colors.warn : colors.base,
+          state.status === "idle" ? colors.muted : colors.base,
         )}
-        {seg("replay", "replay  ", () => void replayLast())}
-        {seg("stop", "stop  ", () => void stopAll())}
+        {gap("   ")}
+        {seg("replay", "↻", () => void replayLast())}
+        {gap("   ")}
+        {seg("stop", "■", () => void stopAll(), state.status === "idle" ? colors.muted : colors.warn)}
+        {gap("   │   ")}
         <text
           fg={state.enabled ? colors.ok : colors.muted}
           onMouseOver={() => setHover("toggle")}
