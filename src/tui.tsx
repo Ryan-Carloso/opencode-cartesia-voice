@@ -219,7 +219,19 @@ export default Plugin.define({
           {pill("pause", state.status === "paused" ? "resume" : "pause", () => void pauseResume(), state.status === "paused")}
           {pill("replay", "replay", () => void replayLast())}
           {pill("stop", "stop", () => void stopAll())}
-          {pill("toggle", state.enabled ? "● on" : "○ off", () => void toggle())}
+          <box
+            backgroundColor={state.hover === "toggle" ? context.theme.background.action : context.theme.background.raised}
+            paddingLeft={1}
+            paddingRight={1}
+            onMouseOver={() => setHover("toggle")}
+            onMouseOut={() => setHover("")}
+            onMouseDown={() => void toggle()}
+          >
+            <text fg={state.enabled ? context.theme.success.base : context.theme.text.muted}>
+              {state.enabled ? "●" : "○"}
+            </text>
+            <text fg={context.theme.text.base}>{state.enabled ? " on" : " off"}</text>
+          </box>
         </box>
       ),
     })
