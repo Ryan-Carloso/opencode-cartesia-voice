@@ -97,7 +97,7 @@ The prompt footer shows a single control:
 - `▶︎` — idle or paused: start or resume the last reply
 - `▮▮` — while speaking: pause it
 
-When a clip reaches the end it stops by itself and the button goes back to `▶︎`; clicking it plays the reply again from the beginning (cached audio, no API call). `♪ voice` is green while speaking, warning-colored while paused, and muted when idle.
+When a clip reaches the end it stops by itself and the button goes back to `▶︎`; clicking it plays the reply again from the beginning (cached audio, no API call). The bar uses the same theme text color as the rest of the TUI and does not change color with state.
 
 ### Keyboard
 

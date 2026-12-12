@@ -18,7 +18,6 @@ type UiState = {
   rate: number
   enabled: boolean
   preview: string
-  hover: string
 }
 
 export default Plugin.define({
@@ -27,14 +26,8 @@ export default Plugin.define({
     trace(`setup pid=${process.pid}`)
     const voice = context.client.rpc(CartesiaVoice)
     const [state, update] = context.storage.memory<UiState>("cartesia-voice", {
-      initial: { status: "idle", rate: 1, enabled: true, preview: "", hover: "" },
+      initial: { status: "idle", rate: 1, enabled: true, preview: "" },
     })
-
-    const setHover = (id: string): void => {
-      update((draft) => {
-        draft.hover = id
-      })
-    }
 
     const readColor = (path: string, fallback: string): string => {
       let current: unknown = context.theme
@@ -47,13 +40,6 @@ export default Plugin.define({
 
     const colors = {
       base: readColor("text.base", "white"),
-      muted: readColor("text.muted", "gray"),
-      raised: readColor("background.raised", "gray"),
-      hovered: readColor("background.action", "blue"),
-      accent: readColor("primary.base", "blue"),
-      onAccent: readColor("background.base", "black"),
-      warn: readColor("warning.base", "yellow"),
-      ok: readColor("success.base", "green"),
     }
 
     const apply = (next: VoiceWireState): void => {
@@ -225,15 +211,8 @@ export default Plugin.define({
 
     const bar = () => (
       <>
-        <text fg={state.status === "paused" ? colors.warn : state.status === "speaking" ? colors.ok : colors.muted}>
-          ♪ voice{"  "}
-        </text>
-        <text
-          fg={state.hover === "play" ? colors.accent : colors.base}
-          onMouseOver={() => setHover("play")}
-          onMouseOut={() => setHover("")}
-          onMouseDown={() => void playPause()}
-        >
+        <text fg={colors.base}>♪ voice{"  "}</text>
+        <text fg={colors.base} onMouseDown={() => void playPause()}>
           {state.status === "speaking" ? "▮▮" : "▶︎"}
         </text>
       </>
