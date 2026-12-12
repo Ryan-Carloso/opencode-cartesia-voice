@@ -29,18 +29,7 @@ export default Plugin.define({
       initial: { status: "idle", rate: 1, enabled: true, preview: "" },
     })
 
-    const readColor = (path: string, fallback: string): string => {
-      let current: unknown = context.theme
-      for (const key of path.split(".")) {
-        if (typeof current !== "object" || current === null) return fallback
-        current = (current as Record<string, unknown>)[key]
-      }
-      return typeof current === "string" ? current : fallback
-    }
-
-    const colors = {
-      base: readColor("text.base", "white"),
-    }
+    const color = context.theme.text.muted
 
     const apply = (next: VoiceWireState): void => {
       update((draft) => {
@@ -211,8 +200,8 @@ export default Plugin.define({
 
     const bar = () => (
       <>
-        <text fg={colors.base}>♪ voice{"  "}</text>
-        <text fg={colors.base} onMouseDown={() => void playPause()}>
+        <text fg={color}>♪ voice{"  "}</text>
+        <text fg={color} onMouseDown={() => void playPause()}>
           {state.status === "speaking" ? "▮▮" : "▶︎"}
         </text>
       </>
